@@ -1,6 +1,6 @@
 {
   "cli": {
-    "version": ">= 20.5.1",
+    "version": ">= 24.9.0",
     "appVersionSource": "remote"
   },
   "build": {
@@ -39,6 +39,8 @@
         "image": "macos-tahoe-26.5-xcode-26.6"
       },
       "channel": "production",
+      "uploadSourceMaps": true,
+      "buildArtifactPaths": ["ios/build/*.app.dSYM.zip"],
       "env": {
         "RIPPLES_CLOUDKIT_ENVIRONMENT": "Production"
       }
