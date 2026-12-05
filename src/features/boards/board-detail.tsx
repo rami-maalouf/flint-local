@@ -195,7 +195,7 @@ export function BoardDetailScreen({ boardId }: { boardId: BoardId }) {
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{ padding: spacing.lg, gap: spacing.lg }}
       >
-        <OverscrollGlow edge="top" colors={[colors.accent]} contentPadding={spacing.lg} contentGap={spacing.lg} />
+        <OverscrollGlow edge="top" contentPadding={spacing.lg} contentGap={spacing.lg} />
         {archived ? (
           <View
             style={{
@@ -278,7 +278,7 @@ export function BoardDetailScreen({ boardId }: { boardId: BoardId }) {
         ) : null}
 
         {actionError ? <InlineError message={actionError} testID="board-action-error" /> : null}
-        <OverscrollGlow edge="bottom" colors={[colors.accent]} contentPadding={spacing.lg} contentGap={spacing.lg} />
+        <OverscrollGlow edge="bottom" contentPadding={spacing.lg} contentGap={spacing.lg} />
       </Animated.ScrollView>
 
       {!archived ? (
