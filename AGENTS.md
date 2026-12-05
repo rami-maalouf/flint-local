@@ -107,3 +107,27 @@ End-to-end tests use e2e; read .agents/skills/e2e/SKILL.md before writing or run
   Keep `E2E_WORKERS` at 2 or below.
 - The fingerprint job hashes `.gitignore`. Editing it changes the iOS fingerprint and forces
   a full simulator build (about 17 minutes) on the next e2e run.
+
+## Cloud simulator (Expo Simulators)
+
+`bun run ios:cloud` runs this app on an Expo Simulators cloud device in the same way as `bun run ios`:
+
+- It makes the same Debug build. While the native fingerprint does not change, it reuses the build.
+- It runs Metro on its own port (never 8081) behind Expo's tunnel and connects the dev client, so Fast Refresh works.
+- It opens the browser preview.
+
+Ctrl+C stops Metro and the cloud device.
+
+Agents:
+
+1. Run `bun run ios:cloud -- --detach`.
+2. Drive the device with `cloudsim exec bunx agent-device@latest snapshot -i` and `press @eN`. Take screenshots with `cloudsim shot <png>`.
+3. Always finish with `cloudsim stop`. Sessions are billed.
+
+`cloudsim doctor` checks the setup. See `~/Documents/code/cloudsim/README.md` and the `eas-simulator` skill.
+
+## Over-the-air updates (EAS Update)
+
+Builds get JavaScript and asset updates from `https://u.expo.dev/07481ea0-9f44-4f24-ad3c-fd889569cade`. Each build profile in `eas.json` names the channel its builds listen to: `development` for `development`, `preview` for both `preview` and `sim`, and `production` for `production`. To publish, run `bun run update:preview` or `bun run update:production`.
+
+The runtime version uses the `appVersion` policy. So an update reaches every build with the same `version` in `app.json`, whatever native code that build has. Any native change (a new native module, a config plugin, `modules/`) needs a version bump and new builds before the next update. Otherwise the update can reach a binary that cannot run it. Check an update on a cloud iPhone first: run `eas build --profile sim --platform ios`, start that build with `eas simulator:start --build-id <id>`, then publish to `preview`.
