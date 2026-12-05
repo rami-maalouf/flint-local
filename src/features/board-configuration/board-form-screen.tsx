@@ -1,9 +1,10 @@
 import { Stack, useNavigation } from 'expo-router';
 import { usePreventRemove } from 'expo-router/react-navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, Keyboard, ScrollView, Switch, TextInput, View } from 'react-native';
+import { Alert, Keyboard, ScrollView, StyleSheet, Switch, TextInput, View } from 'react-native';
 
 import { AppText } from '@/components/foundation/app-text';
+import { Icon } from '@/components/foundation/icon';
 import { archiveBoard, createBoard, deleteBoard, updateBoard } from '@/core/domain/commands';
 import { createBoardWithReminders } from '@/core/domain/create-board-with-reminders';
 import { boardPalette } from '@/core/domain/entities';
@@ -15,7 +16,8 @@ import { minimumTouchTarget } from '@/foundation/accessibility';
 import { useMarkInteractive } from '@/platform/diagnostics';
 import { radius, radiusCurve, semanticColor, spacing } from '@/theme';
 
-import { BoardSymbol, SevenDayStrip, deriveBoardColors } from '../boards';
+import { BoardSymbol, deriveBoardColors } from '../boards';
+import { readableOn } from '../boards/board-colors';
 import { formatMinuteOfDay, weekdaySummary } from '../reminders';
 import { InlineError, PrimaryButton, ProductPressable, useScheme } from '../ui';
 import { useProduct, useProductQuery } from '../product-store';
@@ -25,7 +27,7 @@ import { getBoardIcon } from '../boards/board-icon-catalog';
 import { BoardIconPicker } from './board-icon-picker';
 import { BoardKindPicker } from './board-kind-picker';
 import { CoinFields } from './coin-fields';
-import { DailyStrip } from '../boards/daily-strip';
+import { HueSwatch } from './hue-swatch';
 import { BoardAnchorFields } from '../anchors/board-anchor-fields';
 import type { BoardDraft } from './draft-store';
 import {
@@ -155,6 +157,60 @@ function FormRow({ children }: { children: React.ReactNode }) {
       }}
     >
       {children}
+    </View>
+  );
+}
+
+// a titled group in the inset grouped style: a small header above the card
+// and an optional note below it
+function FormSection({ title, footer, children, testID }: {
+  title?: string;
+  footer?: string;
+  children: React.ReactNode;
+  testID?: string;
+}) {
+  const scheme = useScheme();
+  const secondary = semanticColor('secondaryLabel', scheme);
+  return (
+    <View style={{ gap: spacing.xs }} testID={testID}>
+      {title ? (
+        <AppText variant="footnote" accessibilityRole="header"
+          style={{ color: secondary, textTransform: 'uppercase', letterSpacing: 0.4, paddingHorizontal: spacing.lg }}>
+          {title}
+        </AppText>
+      ) : null}
+      <FormRow>{children}</FormRow>
+      {footer ? (
+        <AppText variant="footnote" style={{ color: secondary, paddingHorizontal: spacing.lg }}>
+          {footer}
+        </AppText>
+      ) : null}
+    </View>
+  );
+}
+
+// one swatch in the color row; the chosen one carries a ring and a check
+function ColorSwatch({ color, selected, children }: { color?: string; selected: boolean; children?: React.ReactNode }) {
+  const scheme = useScheme();
+  return (
+    <View
+      style={{
+        width: 40, height: 40, borderRadius: radius.capsule, borderCurve: radiusCurve,
+        alignItems: 'center', justifyContent: 'center',
+        borderWidth: 2, borderColor: selected ? semanticColor('label', scheme) : 'transparent',
+      }}
+    >
+      <View
+        style={{
+          width: 32, height: 32, borderRadius: radius.capsule, borderCurve: radiusCurve, overflow: 'hidden',
+          alignItems: 'center', justifyContent: 'center', backgroundColor: color,
+          // a hairline keeps light swatches visible on a light card
+          borderWidth: StyleSheet.hairlineWidth, borderColor: semanticColor('separator', scheme),
+        }}
+      >
+        {children}
+        {selected && color ? <Icon name="checkmark" size={14} color={readableOn(color)} /> : null}
+      </View>
     </View>
   );
 }
@@ -463,7 +519,7 @@ export function BoardFormScreen({ boardId }: { boardId: BoardId | null }) {
       />
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }}
+        contentContainerStyle={{ padding: spacing.lg, paddingBottom: spacing.xl * 2, gap: spacing.lg }}
         keyboardShouldPersistTaps="handled"
       >
         {conflict ? (
@@ -475,71 +531,73 @@ export function BoardFormScreen({ boardId }: { boardId: BoardId | null }) {
           </FormRow>
         ) : null}
 
-        {/* live preview uses the same renderers as saved data */}
-        <FormRow>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-            <BoardSymbol symbol={draft.symbol} color={colors.accent} testID="board-symbol-preview" />
-            <View style={{ flexShrink: 1 }}>
-              <AppText variant="headline" numberOfLines={1} selectable={false}>
-                {draft.title.trim().length === 0 ? 'New board' : draft.title}
-              </AppText>
-              <AppText variant="footnote" testID="board-kind-preview">
-                {draft.kind === 'daily' ? 'Daily habit' : 'Count board'}
-              </AppText>
-            </View>
-            <View style={{ flex: 1 }} />
-            {draft.kind === 'count' ? <SevenDayStrip strip={[0, 1, 0, 2, 3, 0, 1, 2, 0, 1, 4, 2, 0, 3]} colors={colors} barHeight={22} barWidth={4} barGap={3} /> : null}
-          </View>
-          {draft.kind === 'daily' ? <DailyStrip strip={[0, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1, 1, 0, 1]} colors={colors} /> : null}
-        </FormRow>
-
-        <FormRow>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-            <ProductPressable
-              onPress={() => {
-                if (!canEdit()) return;
-                Keyboard.dismiss();
-                setSymbolPickerOpen(true);
-              }}
-              label={`Choose icon, ${getBoardIcon(draft.symbol)?.label ?? 'current icon'}`}
-              hint="Opens the icon picker"
-              testID="open-symbol-picker"
-            >
-              <BoardSymbol symbol={draft.symbol} color={colors.accent} size={28} />
-            </ProductPressable>
-            <TextInput
-              accessibilityLabel="Board name"
-              placeholder="Board name"
-              placeholderTextColor={semanticColor('secondaryLabel', scheme) as string}
-              value={draft.title}
-              onChangeText={(title) => updateDraft({ title })}
-              style={{
-                flex: 1,
-                minHeight: minimumTouchTarget,
-                color: semanticColor('label', scheme) as string,
-                fontSize: 17,
-              }}
-              testID="board-title-input"
-            />
-          </View>
-        </FormRow>
-
-        <FormRow>
-          {/* seven 44-point targets exceed the card width, so the row wraps */}
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              flexWrap: 'wrap',
-              gap: spacing.sm,
+        {/* the face of the habit: its icon tile in its color, its name and its kind */}
+        <View style={{ alignItems: 'center', gap: spacing.md, paddingTop: spacing.sm, paddingBottom: spacing.xs }}>
+          <ProductPressable
+            onPress={() => {
+              if (!canEdit()) return;
+              Keyboard.dismiss();
+              setSymbolPickerOpen(true);
             }}
+            label={`Choose icon, ${getBoardIcon(draft.symbol)?.label ?? 'current icon'}`}
+            hint="Opens the icon picker"
+            testID="open-symbol-picker"
           >
+            <View
+              style={{
+                width: 96, height: 96, borderRadius: 28, borderCurve: radiusCurve,
+                alignItems: 'center', justifyContent: 'center',
+                backgroundColor: colors.tintedCardBackground,
+                borderWidth: 1, borderColor: colors.cardBorder,
+              }}
+            >
+              <BoardSymbol symbol={draft.symbol} color={colors.accent} size={46} testID="board-symbol-preview" />
+              <View
+                style={{
+                  position: 'absolute', right: -4, bottom: -4, width: 30, height: 30,
+                  borderRadius: radius.capsule, alignItems: 'center', justifyContent: 'center',
+                  backgroundColor: colors.accent,
+                  borderWidth: 3, borderColor: semanticColor('groupedBackground', scheme),
+                }}
+              >
+                <Icon name="pencil" size={13} color={colors.onAccent} />
+              </View>
+            </View>
+          </ProductPressable>
+          <TextInput
+            accessibilityLabel="Board name"
+            placeholder="Board name"
+            placeholderTextColor={semanticColor('secondaryLabel', scheme) as string}
+            value={draft.title}
+            onChangeText={(title) => updateDraft({ title })}
+            textAlign="center"
+            returnKeyType="done"
+            style={{
+              alignSelf: 'stretch',
+              minHeight: minimumTouchTarget,
+              color: semanticColor('label', scheme) as string,
+              fontSize: 28,
+              fontWeight: '700',
+            }}
+            testID="board-title-input"
+          />
+          <AppText variant="footnote" style={{ color: semanticColor('secondaryLabel', scheme) }} testID="board-kind-preview">
+            {draft.kind === 'daily' ? 'Daily habit' : 'Count board'}
+          </AppText>
+        </View>
+
+        <FormSection title="Color">
+          {/* one row that scrolls sideways, so the swatches never wrap */}
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled"
+            style={{ marginHorizontal: -spacing.lg }}
+            contentContainerStyle={{ paddingHorizontal: spacing.lg - 4, gap: 2 }}>
             <ProductPressable
               onPress={() => { if (canEdit()) setCustomColorOpen((current) => !current); }}
               label="Custom color"
+              selected={customColorOpen || !boardPalette.some((entry) => entry.hex === draft.accentHex.toUpperCase())}
               testID="custom-color"
             >
-              <AppText selectable={false}>Custom</AppText>
+              <ColorSwatch selected={customColorOpen || !boardPalette.some((entry) => entry.hex === draft.accentHex.toUpperCase())}><HueSwatch size={32} /></ColorSwatch>
             </ProductPressable>
             {boardPalette.map((entry) => (
               <ProductPressable
@@ -549,20 +607,10 @@ export function BoardFormScreen({ boardId }: { boardId: BoardId | null }) {
                 selected={draft.accentHex.toUpperCase() === entry.hex}
                 testID={`color-${entry.name}`}
               >
-                <View
-                  style={{
-                    width: 32,
-                    height: 32,
-                    borderRadius: radius.capsule,
-                    borderCurve: radiusCurve,
-                    backgroundColor: entry.hex,
-                    borderWidth: draft.accentHex.toUpperCase() === entry.hex ? 3 : 0,
-                    borderColor: semanticColor('label', scheme),
-                  }}
-                />
+                <ColorSwatch color={entry.hex} selected={draft.accentHex.toUpperCase() === entry.hex} />
               </ProductPressable>
             ))}
-          </View>
+          </ScrollView>
           {customColorOpen ? (
             <TextInput
               accessibilityLabel="Custom color hex"
@@ -571,7 +619,7 @@ export function BoardFormScreen({ boardId }: { boardId: BoardId | null }) {
               placeholderTextColor={semanticColor('secondaryLabel', scheme) as string}
               value={draft.accentHex}
               onChangeText={(accentHex) => updateDraft({ accentHex })}
-              style={{ minHeight: minimumTouchTarget, color: semanticColor('label', scheme) as string }}
+              style={{ minHeight: minimumTouchTarget, color: semanticColor('label', scheme) as string, fontVariant: ['tabular-nums'] }}
               testID="custom-color-input"
             />
           ) : null}
@@ -581,24 +629,22 @@ export function BoardFormScreen({ boardId }: { boardId: BoardId | null }) {
             onValueChange={(usesTintedBackground) => updateDraft({ usesTintedBackground })}
             testID="tinted-toggle"
           />
-        </FormRow>
+        </FormSection>
 
-        <FormRow>
+        <FormSection title="Tracking"
+          footer={draft.kind === 'daily' ? 'Mark each day complete once.' : 'Record each check-in, with optional amounts and times.'}>
           <BoardKindPicker kind={draft.kind} onChange={(kind) => updateDraft({ kind })} />
-          <AppText variant="footnote">
-            {draft.kind === 'daily' ? 'Mark each day complete once.' : 'Record each check-in, with optional amounts and times.'}
-          </AppText>
-        </FormRow>
+        </FormSection>
 
-        <FormRow>
+        <FormSection title="Routine">
           <BoardAnchorFields draft={draft} onChange={updateDraft} disabled={saving} />
-        </FormRow>
+        </FormSection>
 
-        <FormRow>
+        <FormSection title="Rewards">
           <CoinFields draft={draft} onChange={updateDraft} disabled={saving} />
-        </FormRow>
+        </FormSection>
 
-        {draft.kind === 'count' ? <FormRow>
+        {draft.kind === 'count' ? <FormSection title="Amounts">
           <ToggleRow
             label="Track Amounts"
             value={draft.tracksAmount}
@@ -632,9 +678,9 @@ export function BoardFormScreen({ boardId }: { boardId: BoardId | null }) {
               />
             </View>
           ) : null}
-        </FormRow> : null}
+        </FormSection> : null}
 
-        <FormRow>
+        <FormSection title="Reminders">
           {scope.kind === 'sample' ? <AppText variant="footnote">Reminders are unavailable in Sample mode.</AppText> : <>
           {editing && boardId ? (
             <ExistingReminderRows boardId={boardId} onError={setError} />
@@ -666,12 +712,15 @@ export function BoardFormScreen({ boardId }: { boardId: BoardId | null }) {
             stretch
             testID="add-reminder-row"
           >
-            <AppText selectable={false}>Add reminder…</AppText>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: minimumTouchTarget }}>
+              <Icon name="add" size={17} color={colors.accent} />
+              <AppText selectable={false} style={{ color: colors.accent }}>Add Reminder</AppText>
+            </View>
           </ProductPressable>
           </>}
-        </FormRow>
+        </FormSection>
 
-        <FormRow>
+        <FormSection>
           <ProductPressable
             onPress={() =>
               router.push(editing && boardId ? `/boards/${boardId}/options` : '/boards/draft/options')
@@ -680,12 +729,12 @@ export function BoardFormScreen({ boardId }: { boardId: BoardId | null }) {
             stretch
             testID="open-options"
           >
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: minimumTouchTarget }}>
               <AppText selectable={false}>Options</AppText>
-              <AppText selectable={false}>›</AppText>
+              <Icon name="chevronRight" size={14} color={semanticColor('secondaryLabel', scheme) as string} />
             </View>
           </ProductPressable>
-        </FormRow>
+        </FormSection>
 
         {error ? <InlineError message={error.message} testID="board-form-error" /> : null}
 
