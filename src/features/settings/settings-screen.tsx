@@ -4,6 +4,7 @@ import { ScrollView, View } from 'react-native';
 
 import { AppText } from '@/components/foundation/app-text';
 import { getExportMeta } from '@/platform/app-metadata';
+import { tipJar } from '@/platform/tip-jar';
 import { semanticColor, spacing } from '@/theme';
 
 import { useScheme } from '../ui';
@@ -33,14 +34,12 @@ export function SettingsScreen() {
     }
     const url = releaseLink(key);
     if (url === null) {
-      // development builds carry no release links; the state is explicit
       setLinkNotice(`Missing release link for ${title}.`);
       return;
     }
     setLinkNotice(null);
-    // support and legal destinations open in the in-app browser so the
-    // person never loses their place; a store or mail scheme has to leave
-    const inApp = url.startsWith('https://') && key !== 'appStoreReview';
+    // use the system opener for app store destinations
+    const inApp = key !== 'appStoreReview' && key !== 'moreProducts';
     openingLink.current = true;
     void scope.run(async ({ effects }) => {
       if (effects.kind === 'real') await effects.openReleaseLink(url, inApp);
@@ -80,18 +79,23 @@ export function SettingsScreen() {
         </SettingsGroup>
 
         <SettingsGroup title="Support and Feedback">
+          {tipJar.supported() ? <SettingsRow
+            title="Support Flint"
+            onPress={() => router.push('/settings/support')}
+            testID="settings-support"
+          /> : null}
           <SettingsRow
             title="Request feature or report issue"
             onPress={() => openLink('feedback', 'Request feature or report issue')}
             external
             testID="settings-feedback"
           />
-          <SettingsRow
-            title="Rate Flint Local In App Store"
-            onPress={() => openLink('appStoreReview', 'Rate Flint Local In App Store')}
+          {releaseLink('appStoreReview') ? <SettingsRow
+            title="Rate Flint In App Store"
+            onPress={() => openLink('appStoreReview', 'Rate Flint In App Store')}
             external
             testID="settings-rate"
-          />
+          /> : null}
         </SettingsGroup>
 
         <SettingsGroup>

@@ -35,6 +35,9 @@
     },
     "production": {
       "autoIncrement": true,
+      "ios": {
+        "image": "macos-tahoe-26.5-xcode-26.6"
+      },
       "channel": "production",
       "uploadSourceMaps": true,
       "buildArtifactPaths": ["ios/build/*.app.dSYM.zip"],
@@ -44,6 +47,11 @@
     }
   },
   "submit": {
-    "production": {}
+    "production": {
+      "ios": {
+        "ascAppId": "6837488820",
+        "appleTeamId": "3V2UU7RRK9"
+      }
+    }
   }
 }

@@ -1,6 +1,4 @@
-// validated https release links; a development build carries none, and the
-// spec requires an explicit missing-link state instead of a dead tap.
-// production validation fails when a required value is absent.
+// keep the rating action hidden until the app's store listing is public.
 
 export type ReleaseLinkKey =
   | 'feedback'
@@ -10,11 +8,12 @@ export type ReleaseLinkKey =
   | 'termsOfUse';
 
 const RELEASE_LINKS: Record<ReleaseLinkKey, string | null> = {
-  feedback: null,
+  feedback: 'https://flint.orbitlabs.studio/support',
   appStoreReview: null,
-  moreProducts: null,
-  privacyPolicy: null,
-  termsOfUse: null,
+  moreProducts: 'https://apps.apple.com/developer/rami-maalouf/id1783932552',
+  privacyPolicy: 'https://flint.orbitlabs.studio/privacy',
+  // the website has no terms of its own; apple's standard eula applies
+  termsOfUse: 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/',
 };
 
 export function releaseLink(
