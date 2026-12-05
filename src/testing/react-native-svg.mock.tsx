@@ -24,4 +24,6 @@ export const Defs = makeShape('Defs');
 export const RadialGradient = makeShape('RadialGradient');
 export const Stop = makeShape('Stop');
 export const Ellipse = makeShape('Ellipse');
+export const LinearGradient = makeShape('LinearGradient');
+export const Mask = makeShape('Mask');
 export default Svg;
