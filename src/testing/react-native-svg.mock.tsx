@@ -20,4 +20,8 @@ export const Rect = makeShape('Rect');
 export const Circle = makeShape('Circle');
 export const Line = makeShape('Line');
 export const Text = makeShape('SvgText');
+export const Defs = makeShape('Defs');
+export const RadialGradient = makeShape('RadialGradient');
+export const Stop = makeShape('Stop');
+export const Ellipse = makeShape('Ellipse');
 export default Svg;
