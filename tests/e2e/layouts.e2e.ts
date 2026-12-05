@@ -15,7 +15,9 @@ test('the boards switch to compact rows from the layout chooser', async ({ app, 
   await expect(screen.getByTestId('board-layout-picker')).not.toBeVisible();
 });
 
-test('the boards switch to the two-column grid in plain english', async ({ app, agent, screen }) => {
+test('the boards switch to the two-column grid in plain english', async ({ app, agent, screen, device, platform }) => {
+  console.log(device)
+  console.log(platform)
   await app.open();
   await agent.act('open the layout chooser, pick the two-column grid layout, then tap done');
   await expect(screen.getByTestId('board-layout-picker')).not.toBeVisible();
